@@ -907,15 +907,6 @@
             renderChecklist();
         });
 
-        function escapeHtml(val) {
-            return String(val ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
         function persistState() {
             localStorage.setItem('sg_settings_v4', JSON.stringify(state.settings));
             localStorage.setItem('sg_clients_v4', JSON.stringify(state.clients));
@@ -925,7 +916,9 @@
 
         function switchTab(tab) {
             ['dashboard', 'report', 'clients', 'history', 'settings'].forEach(v => {
-                document.getElementById(`view-${v}`).classList.add('hidden'); }); document.getElementById(`view-${tab}`).classList.remove('hidden');
+                document.getElementById(`view-${v}`).classList.add('hidden');
+            });
+            document.getElementById(`view-${tab}`).classList.remove('hidden');
 
             const titles = {
                 dashboard: ['Painel Geral', 'Resumo operacional e manutenções SCIE'],
@@ -979,7 +972,7 @@
             const scheduled = state.scheduled || [];
             document.getElementById('kpi-scheduled').textContent = scheduled.length;
             const schBadge = document.getElementById('scheduled-badge');
-            if (schBadge) schBadge.textContent = `${scheduled.length}${scheduled.length === 1 ? 'pendente' : 'pendentes'}`;
+            if (schBadge) schBadge.textContent = `${scheduled.length} ${scheduled.length === 1 ? 'pendente' : 'pendentes'}`;
 
             const schList = document.getElementById('scheduled-list');
             if (!scheduled.length) {
@@ -988,18 +981,18 @@
                 schList.innerHTML = scheduled.map((item, idx) => `
                     <div class="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors">
                         <div class="min-w-0">
-                            <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.clientName)}</p>
-                            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(SYSTEM_LABELS[item.system] \vert{}\vert{} item.system)} •${escapeHtml(item.type)}</p>
+                            <p class="text-sm font-bold text-slate-900 truncate">${item.clientName}</p>
+                            <p class="text-xs text-slate-500 mt-0.5">${SYSTEM_LABELS[item.system] || item.system} • ${item.type}</p>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <span class="hidden sm:inline text-xs font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg">${escapeHtml(item.date)}</span>
+                            <span class="hidden sm:inline text-xs font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg">${item.date}</span>
                             <button onclick="openScheduleEdit(${idx})" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 transition-colors" title="Editar">
                                 <i data-lucide="pencil" class="w-4 h-4"></i>
                             </button>
                             <button onclick="deleteScheduled(${idx})" class="p-1.5 rounded-lg border border-red-200 hover:bg-red-50 text-red-600 transition-colors" title="Eliminar">
                                 <i data-lucide="x" class="w-4 h-4"></i>
                             </button>
-                            <button onclick="startScheduled('${escapeHtml(item.clientId)}', '${escapeHtml(item.system)}', '${escapeHtml(item.type)}')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors">
+                            <button onclick="startScheduled('${item.clientId}', '${item.system}', '${item.type}')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors">
                                 Iniciar
                             </button>
                         </div>
@@ -1016,18 +1009,14 @@
                     <div class="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors">
                         <div class="min-w-0">
                             <div class="flex items-center gap-2">
-                                <span class="text-xs font-bold text-slate-900">${escapeHtml(r.id)}</span>${getStatusBadge(r.overallStatus)}
+                                <span class="text-xs font-bold text-slate-900">${r.id}</span>
+                                ${getStatusBadge(r.overallStatus)}
                             </div>
-                            <p class="text-xs text-slate-600 truncate mt-0.5">${escapeHtml(r.clientName)} •${escapeHtml(r.system)}</p>
+                            <p class="text-xs text-slate-600 truncate mt-0.5">${r.clientName} • ${r.system}</p>
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <button onclick="printReportById('${escapeHtml(r.id)}')" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 transition-colors" title="Imprimir PDF">
-                                <i data-lucide="printer" class="w-4 h-4"></i>
-                            </button>
-                            <button onclick="deleteReport('${escapeHtml(r.id)}')" class="p-2 rounded-lg border border-red-200 hover:bg-red-50 text-red-600 transition-colors" title="Eliminar">
-                                <i data-lucide="x" class="w-4 h-4"></i>
-                            </button>
-                        </div>
+                        <button onclick="printReportById('${r.id}')" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700" title="Imprimir PDF">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                        </button>
                     </div>
                 `).join('');
             }
@@ -1062,7 +1051,7 @@
 
             document.getElementById('ms-index').value = idx;
             document.getElementById('ms-client').innerHTML = state.clients
-                .map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
+                .map(c => `<option value="${c.id}">${c.name}</option>`).join('');
             document.getElementById('ms-client').value = item.clientId;
             document.getElementById('ms-system').value = item.system;
             document.getElementById('ms-type').value = item.type;
@@ -1128,7 +1117,8 @@
                 <div class="p-4 flex flex-col lg:flex-row lg:items-center gap-3 hover:bg-slate-50/70 transition-colors">
                     <div class="flex-1 min-w-0">
                         <p class="text-sm font-medium text-slate-800">
-                            <span class="text-xs font-bold text-slate-400 mr-1.5">${idx + 1}.</span>${escapeHtml(item.label)}
+                            <span class="text-xs font-bold text-slate-400 mr-1.5">${idx + 1}.</span>
+                            ${item.label}
                         </p>
                     </div>
                     <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
@@ -1137,7 +1127,7 @@
                             <button type="button" onclick="setItemStatus('${item.id}', 'NC')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${st.status === 'NC' ? 'bg-red-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white'}">NC</button>
                             <button type="button" onclick="setItemStatus('${item.id}', 'NA')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${st.status === 'NA' ? 'bg-slate-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white'}">NA</button>
                         </div>
-                        <input type="text" value="${escapeHtml(st.obs \vert{}\vert{} '')}" onchange="setItemObs('${item.id}', this.value)" placeholder="Observações / Ref." class="w-full sm:w-48 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <input type="text" value="${st.obs || ''}" onchange="setItemObs('${item.id}', this.value)" placeholder="Observações / Ref." class="w-full sm:w-48 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
                 </div>`;
             }).join('');
@@ -1174,7 +1164,7 @@
             emptyMsg.classList.add('hidden');
             container.innerHTML = currentParts.map((p, idx) => `
                 <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                    <input type="text" value="${escapeHtml(p.name)}" onchange="currentParts[${idx}].name = this.value" placeholder="Ex: Bateria Chumbo 12V 7Ah" class="flex-1 min-w-[160px] rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+                    <input type="text" value="${p.name}" onchange="currentParts[${idx}].name = this.value" placeholder="Ex: Bateria Chumbo 12V 7Ah" class="flex-1 min-w-[160px] rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
                     <input type="number" min="1" value="${p.qty}" onchange="currentParts[${idx}].qty = Number(this.value)" class="w-20 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm bg-white text-center">
                     <input type="number" step="0.01" min="0" value="${p.price}" onchange="currentParts[${idx}].price = Number(this.value)" placeholder="€" class="w-24 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm bg-white text-right">
                     <button onclick="removePartRow(${idx})" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
@@ -1210,19 +1200,7 @@
                 const pad = sigPads[id]; if (!pad) return;
                 const rect = pad.canvas.parentElement.getBoundingClientRect();
                 if (!rect.width) return;
-                const newW = Math.floor(rect.width);
-                const newH = 144;
-                if (pad.canvas.width === newW && pad.canvas.height === newH) return;
-                const snapshot = (!pad.isEmpty() && pad.canvas.width > 0 && pad.canvas.height > 0)
-                    ? pad.canvas.toDataURL()
-                    : null;
-                pad.canvas.width = newW;
-                pad.canvas.height = newH;
-                if (snapshot) {
-                    const img = new Image();
-                    img.onload = () => pad.ctx.drawImage(img, 0, 0, newW, newH);
-                    img.src = snapshot;
-                }
+                pad.canvas.width = rect.width; pad.canvas.height = 144;
             });
         }
 
@@ -1237,18 +1215,33 @@
             const client = state.clients.find(c => c.id === clientId);
             if (!client) { showToast('Selecione ou crie um cliente primeiro.', 'error'); return; }
 
-            let reportId = document.getElementById('report-number-badge').textContent;
-            while (state.reports.some(rep => rep.id === reportId)) {
-                const nextNum = String(state.reports.length + 1).padStart(4, '0');
-                reportId = `REL-2026-${nextNum}`; }  const newReport = { id: reportId, date: document.getElementById('rep-date').value, clientId: client.id, clientName: client.name, system: document.getElementById('rep-system').value, type: document.getElementById('rep-type').value, tech: document.getElementById('rep-tech').value \vert{}\vert{} state.settings.tech, overallStatus: document.getElementById('rep-overall-status').value, checklist: JSON.parse(JSON.stringify(currentChecklistState)), anomalies: document.getElementById('rep-anomalies').value, recommendations: document.getElementById('rep-recommendations').value, parts: JSON.parse(JSON.stringify(currentParts)), sigTech: sigPads['sig-tech'].isEmpty() ? null : sigPads['sig-tech'].canvas.toDataURL(), sigClient: sigPads['sig-client'].isEmpty() ? null : sigPads['sig-client'].canvas.toDataURL() };  state.reports.push(newReport); persistState(); updateDashboard(); renderHistory(); showToast(`Relatório ${reportId} guardado com sucesso!`);
+            const reportId = document.getElementById('report-number-badge').textContent;
+            const newReport = {
+                id: reportId,
+                date: document.getElementById('rep-date').value,
+                clientId: client.id,
+                clientName: client.name,
+                system: document.getElementById('rep-system').value,
+                type: document.getElementById('rep-type').value,
+                tech: document.getElementById('rep-tech').value || state.settings.tech,
+                overallStatus: document.getElementById('rep-overall-status').value,
+                checklist: JSON.parse(JSON.stringify(currentChecklistState)),
+                anomalies: document.getElementById('rep-anomalies').value,
+                recommendations: document.getElementById('rep-recommendations').value,
+                parts: JSON.parse(JSON.stringify(currentParts)),
+                sigTech: sigPads['sig-tech'].isEmpty() ? null : sigPads['sig-tech'].canvas.toDataURL(),
+                sigClient: sigPads['sig-client'].isEmpty() ? null : sigPads['sig-client'].canvas.toDataURL()
+            };
+
+            state.reports.push(newReport);
+            persistState();
+            updateDashboard();
+            renderHistory();
+            showToast(`Relatório ${reportId} guardado com sucesso!`);
             if (andPrint) printReport(newReport); else switchTab('history');
         }
 
         function printReportById(id) { const r = state.reports.find(rep => rep.id === id); if (r) printReport(r); }
-
-        function deleteReport(id) {
-            if (!confirm(`Eliminar o relatório ${id}?`)) return; state.reports = state.reports.filter(r => r.id !== id); persistState(); updateNextReportNumber(); updateDashboard(); renderHistory(); showToast(`Relatório ${id} eliminado.`);
-        }
 
         function printReport(r) {
             const s = state.settings;
@@ -1260,9 +1253,9 @@
                 const statusColor = st.status === 'C' ? 'color:#047857;font-weight:bold;' : (st.status === 'NC' ? 'color:#b91c1c;font-weight:bold;' : 'color:#475569;');
                 return `
                     <tr style="border-bottom: 1px solid #cbd5e1;">
-                        <td style="padding: 6px; font-size: 10px;">${i + 1}.${escapeHtml(item.label)}</td>
-                        <td style="padding: 6px; text-align: center; font-size: 10px; ${statusColor}">${escapeHtml(st.status || '-')}</td>
-                        <td style="padding: 6px; font-size: 10px; color: #334155;">${escapeHtml(st.obs || '')}</td>
+                        <td style="padding: 6px; font-size: 10px;">${i + 1}. ${item.label}</td>
+                        <td style="padding: 6px; text-align: center; font-size: 10px; ${statusColor}">${st.status || '-'}</td>
+                        <td style="padding: 6px; font-size: 10px; color: #334155;">${st.obs || ''}</td>
                     </tr>`;
             }).join('');
 
@@ -1271,7 +1264,7 @@
                     <h4 style="font-size: 11px; font-weight: bold; background: #f1f5f9; padding: 5px 8px; border-left: 3px solid #0f172a; margin-bottom: 6px;">PEÇAS / EQUIPAMENTOS SUBSTITUÍDOS</h4>
                     <table style="width: 100%; border-collapse: collapse; font-size: 10px;">
                         <thead><tr style="border-bottom: 1px solid #94a3b8; text-align: left;"><th style="padding: 4px;">Descrição</th><th style="padding: 4px; text-align: center;">Qtd</th><th style="padding: 4px; text-align: right;">Preço Unit.</th></tr></thead>
-                        <tbody>${r.parts.map(p => `<tr style="border-bottom: 1px solid #e2e8f0;"><td style="padding: 4px;">${escapeHtml(p.name)}</td><td style="padding: 4px; text-align: center;">${Number(p.qty || 0)}</td><td style="padding: 4px; text-align: right;">${Number(p.price || 0).toFixed(2)} €</td></tr>`).join('')}</tbody>
+                        <tbody>${r.parts.map(p => `<tr style="border-bottom: 1px solid #e2e8f0;"><td style="padding: 4px;">${p.name}</td><td style="padding: 4px; text-align: center;">${p.qty}</td><td style="padding: 4px; text-align: right;">${Number(p.price || 0).toFixed(2)} €</td></tr>`).join('')}</tbody>
                     </table>
                 </div>` : '';
 
@@ -1279,31 +1272,31 @@
                 <div style="font-family: Arial, sans-serif; color: #0f172a;">
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px;">
                         <div>
-                            <h1 style="font-size: 16px; font-weight: bold; margin: 0;">${escapeHtml(s.name)}</h1>
-                            <p style="font-size: 9px; color: #334155; margin: 2px 0;">NIF: ${escapeHtml(s.nif)} \vert{}${escapeHtml(s.reg)}</p>
-                            <p style="font-size: 9px; color: #334155; margin: 2px 0;">${escapeHtml(s.address)}</p>
-                            <p style="font-size: 9px; color: #334155; margin: 2px 0;">Tel: ${escapeHtml(s.phone)} \vert{} Email:${escapeHtml(s.email)}</p>
+                            <h1 style="font-size: 16px; font-weight: bold; margin: 0;">${s.name}</h1>
+                            <p style="font-size: 9px; color: #334155; margin: 2px 0;">NIF: ${s.nif} | ${s.reg}</p>
+                            <p style="font-size: 9px; color: #334155; margin: 2px 0;">${s.address}</p>
+                            <p style="font-size: 9px; color: #334155; margin: 2px 0;">Tel: ${s.phone} | Email: ${s.email}</p>
                         </div>
                         <div style="text-align: right;">
                             <div style="font-size: 12px; font-weight: bold; background: #0f172a; color: white; padding: 4px 10px; border-radius: 4px;">RELATÓRIO DE MANUTENÇÃO</div>
-                            <p style="font-size: 11px; font-weight: bold; margin: 6px 0 2px;">Nº ${escapeHtml(r.id)}</p>
-                            <p style="font-size: 10px; color: #334155; margin: 0;">Data: ${escapeHtml(r.date)}</p>
+                            <p style="font-size: 11px; font-weight: bold; margin: 6px 0 2px;">Nº ${r.id}</p>
+                            <p style="font-size: 10px; color: #334155; margin: 0;">Data: ${r.date}</p>
                         </div>
                     </div>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; font-size: 10px;">
                         <div style="border: 1px solid #cbd5e1; padding: 8px; border-radius: 4px;">
                             <strong style="display:block; margin-bottom: 4px;">CLIENTE / LOCAL DA INSTALAÇÃO</strong>
-                            <div><strong>Nome:</strong> ${escapeHtml(client.name)}</div>
-                            <div><strong>NIF:</strong> ${escapeHtml(client.nif || '-')}</div>
-                            <div><strong>Morada:</strong> ${escapeHtml(client.address || '-')}</div>
-                            <div><strong>Contacto:</strong> ${escapeHtml(client.phone || '-')}</div>
+                            <div><strong>Nome:</strong> ${client.name}</div>
+                            <div><strong>NIF:</strong> ${client.nif || '-'}</div>
+                            <div><strong>Morada:</strong> ${client.address || '-'}</div>
+                            <div><strong>Contacto:</strong> ${client.phone || '-'}</div>
                         </div>
                         <div style="border: 1px solid #cbd5e1; padding: 8px; border-radius: 4px;">
                             <strong style="display:block; margin-bottom: 4px;">DADOS DA INTERVENÇÃO</strong>
-                            <div><strong>Sistema:</strong> ${escapeHtml(SYSTEM_LABELS[r.system])}</div>
-                            <div><strong>Tipo:</strong> ${escapeHtml(r.type)}</div>
-                            <div><strong>Técnico:</strong> ${escapeHtml(r.tech)}</div>
-                            <div><strong>Estado Geral:</strong> <strong>${escapeHtml(r.overallStatus)}</strong></div>
+                            <div><strong>Sistema:</strong> ${SYSTEM_LABELS[r.system]}</div>
+                            <div><strong>Tipo:</strong> ${r.type}</div>
+                            <div><strong>Técnico:</strong> ${r.tech}</div>
+                            <div><strong>Estado Geral:</strong> <strong>${r.overallStatus}</strong></div>
                         </div>
                     </div>
                     <h4 style="font-size: 11px; font-weight: bold; background: #f1f5f9; padding: 5px 8px; border-left: 3px solid #0f172a; margin-bottom: 6px;">VERIFICAÇÃO TÉCNICA (C: Conforme | NC: Não Conforme | NA: Não Aplicável)</h4>
@@ -1312,8 +1305,153 @@
                         <tbody>${checklistRows}</tbody>
                     </table>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; font-size: 10px;">
-                        <div style="border: 1px solid #cbd5e1; padding: 8px; min-height: 60px;"><strong>ANOMALIAS DETETADAS</strong><p style="margin: 4px 0 0; white-space: pre-line;">${escapeHtml(r.anomalies || 'Nenhuma anomalia registada.')}</p></div>
-                        <div style="border: 1px solid #cbd5e1; padding: 8px; min-height: 60px;"><strong>RECOMENDAÇÕES / AÇÕES CORRETIVAS</strong><p style="margin: 4px 0 0; white-space: pre-line;">${escapeHtml(r.recommendations || 'Sem recomendações adicionais.')}</p></div>
+                        <div style="border: 1px solid #cbd5e1; padding: 8px; min-height: 60px;"><strong>ANOMALIAS DETETADAS</strong><p style="margin: 4px 0 0; white-space: pre-line;">${r.anomalies || 'Nenhuma anomalia registada.'}</p></div>
+                        <div style="border: 1px solid #cbd5e1; padding: 8px; min-height: 60px;"><strong>RECOMENDAÇÕES / AÇÕES CORRETIVAS</strong><p style="margin: 4px 0 0; white-space: pre-line;">${r.recommendations || 'Sem recomendações adicionais.'}</p></div>
                     </div>
                     ${partsHtml}
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 28px; font-size:
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 28px; font-size: 10px;">
+                        <div style="text-align: center;"><div style="height: 65px; border-bottom: 1px solid #0f172a; margin-bottom: 4px; display:flex; align-items:flex-end; justify-content:center;">${r.sigTech ? `<img src="${r.sigTech}" style="max-height: 60px;">` : ''}</div><strong>O Técnico Responsável</strong><br><span style="color:#475569;">${r.tech}</span></div>
+                        <div style="text-align: center;"><div style="height: 65px; border-bottom: 1px solid #0f172a; margin-bottom: 4px; display:flex; align-items:flex-end; justify-content:center;">${r.sigClient ? `<img src="${r.sigClient}" style="max-height: 60px;">` : ''}</div><strong>O Responsável da Instalação (Cliente)</strong><br><span style="color:#475569;">${client.name}</span></div>
+                    </div>
+                </div>`;
+            window.print();
+        }
+
+        function populateClientSelect() {
+            document.getElementById('rep-client').innerHTML = state.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        }
+
+        function renderClients() {
+            const q = (document.getElementById('client-search').value || '').toLowerCase();
+            const filtered = state.clients.filter(c => c.name.toLowerCase().includes(q) || (c.nif || '').toLowerCase().includes(q) || (c.address || '').toLowerCase().includes(q));
+            document.getElementById('clients-grid').innerHTML = filtered.map(c => `
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <h4 class="font-bold text-slate-900 text-sm">${c.name}</h4>
+                            <span class="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md shrink-0">NIF ${c.nif || '-'}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-2 flex items-start gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5 shrink-0 mt-0.5 text-slate-400"></i><span>${c.address || 'Sem morada registada'}</span></p>
+                        <p class="text-xs text-slate-500 mt-1 flex items-center gap-1.5"><i data-lucide="phone" class="w-3.5 h-3.5 text-slate-400"></i><span>${c.phone || '-'}</span></p>
+                        <p class="text-[11px] font-medium text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg mt-3 inline-block">${c.systems || 'Sistemas não especificados'}</p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex justify-end">
+                        <button onclick="startScheduled('${c.id}', 'SADI', 'Preventiva Semestral')" class="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1">Nova Intervenção <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                </div>`).join('');
+            lucide.createIcons();
+        }
+
+        function openClientModal() { document.getElementById('client-modal').classList.remove('hidden'); }
+        function closeClientModal() { document.getElementById('client-modal').classList.add('hidden'); }
+        function saveNewClient() {
+            const name = document.getElementById('mc-name').value.trim();
+            if (!name) { showToast('O nome do cliente é obrigatório.', 'error'); return; }
+            const newClient = {
+                id: 'cli_' + Date.now(),
+                name,
+                nif: document.getElementById('mc-nif').value.trim(),
+                phone: document.getElementById('mc-phone').value.trim(),
+                address: document.getElementById('mc-address').value.trim(),
+                systems: document.getElementById('mc-systems').value.trim()
+            };
+            state.clients.push(newClient);
+            persistState();
+            populateClientSelect();
+            document.getElementById('rep-client').value = newClient.id;
+            renderClients(); updateDashboard(); closeClientModal();
+            showToast('Cliente adicionado com sucesso!');
+            ['mc-name', 'mc-nif', 'mc-phone', 'mc-address', 'mc-systems'].forEach(id => document.getElementById(id).value = '');
+        }
+
+        function renderHistory() {
+            const q = (document.getElementById('history-search').value || '').toLowerCase();
+            const sys = document.getElementById('history-filter-system').value;
+            const status = document.getElementById('history-filter-status').value;
+            const filtered = [...state.reports].reverse().filter(r =>
+                (r.id.toLowerCase().includes(q) || r.clientName.toLowerCase().includes(q)) &&
+                (sys === 'ALL' || r.system === sys) &&
+                (status === 'ALL' || r.overallStatus === status)
+            );
+            const tbody = document.getElementById('history-table-body');
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">Nenhum relatório encontrado com os filtros selecionados.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = filtered.map(r => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">${r.id}</td>
+                    <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${r.date}</td>
+                    <td class="py-3 px-4 font-medium text-slate-800">${r.clientName}</td>
+                    <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${r.system}</td>
+                    <td class="py-3 px-4 whitespace-nowrap">${getStatusBadge(r.overallStatus)}</td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                        <button onclick="printReportById('${r.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-navy-900 text-white hover:bg-navy-800 text-xs font-semibold"><i data-lucide="printer" class="w-3.5 h-3.5"></i> PDF</button>
+                    </td>
+                </tr>`).join('');
+            lucide.createIcons();
+        }
+
+        function loadSettingsUI() {
+            const s = state.settings;
+            document.getElementById('set-name').value = s.name;
+            document.getElementById('set-nif').value = s.nif;
+            document.getElementById('set-reg').value = s.reg;
+            document.getElementById('set-address').value = s.address;
+            document.getElementById('set-phone').value = s.phone;
+            document.getElementById('set-email').value = s.email;
+            document.getElementById('set-tech').value = s.tech;
+            document.getElementById('sidebar-company-name').textContent = s.name;
+            document.getElementById('sidebar-tech-name').textContent = s.tech;
+        }
+
+        function saveSettings() {
+            state.settings = {
+                name: document.getElementById('set-name').value.trim() || DEFAULT_SETTINGS.name,
+                nif: document.getElementById('set-nif').value.trim(),
+                reg: document.getElementById('set-reg').value.trim(),
+                address: document.getElementById('set-address').value.trim(),
+                phone: document.getElementById('set-phone').value.trim(),
+                email: document.getElementById('set-email').value.trim(),
+                tech: document.getElementById('set-tech').value.trim()
+            };
+            persistState();
+            loadSettingsUI();
+            showToast('Dados da empresa atualizados com sucesso!');
+        }
+
+        function resetDefaultSettings() {
+            state.settings = { ...DEFAULT_SETTINGS };
+            persistState();
+            loadSettingsUI();
+            showToast('Dados oficiais da Área Aprovada, Lda repostos.');
+        }
+
+        function exportBackupJSON() {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `securgest-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+        }
+
+        async function importBackupJSON(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                const parsed = JSON.parse(await file.text());
+                if (parsed.settings) state.settings = parsed.settings;
+                if (Array.isArray(parsed.clients)) state.clients = parsed.clients;
+                if (Array.isArray(parsed.reports)) state.reports = parsed.reports;
+                if (Array.isArray(parsed.scheduled)) state.scheduled = parsed.scheduled;
+                persistState();
+                loadSettingsUI(); populateClientSelect(); renderClients(); renderHistory(); updateDashboard();
+                showToast('Backup JSON importado com sucesso!');
+            } catch {
+                showToast('Ficheiro JSON inválido.', 'error');
+            }
+            e.target.value = '';
+        }
+    </script>
+</body>
+</html>
