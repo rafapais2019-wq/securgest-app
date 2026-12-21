@@ -1,10 +1,11 @@
 {
-  "name": "SecurGest SCIE",
-  "short_name": "SecurGest",
-  "start_url": "./index.html",
+  "name": "SecurGest SCIE — Área Aprovada, Lda",
+  "short_name": "SecurGest SCIE",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0f172a",
-  "theme_color": "#1e40af",
+  "theme_color": "#0f172a",
   "icons": [
     {
       "src": "icon.png",
